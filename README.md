@@ -1,3 +1,13 @@
+---
+title: FinPulse Expense Tracker
+emoji: 💰
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # FinPulse — Expense Tracker & Budgeting Insights
 
 A personal finance web application built with **FastAPI**, **SQLite**, and an interactive **Chart.js** dashboard. It tracks income and expenses, automates recurring transactions, monitors monthly category budgets, and surfaces actionable spending insights.
