@@ -11,4 +11,4 @@ RUN mkdir -p /app/data && chown -R user:user /app
 
 USER user
 EXPOSE 7860
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}"]

@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: finpulse-expense-tracker
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
