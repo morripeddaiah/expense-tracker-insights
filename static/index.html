@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinPulse — Expense Tracker &amp; Budgeting Insights</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">₹</div>
+      <div>
+        <h1>FinPulse</h1>
+        <p>Personal Expense Tracker, Budgets &amp; Recurring Insights</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <label class="month-picker-wrap">
+        <span>Month</span>
+        <input type="month" id="monthPicker" />
+      </label>
+      <button id="processRecurringBtn" class="btn btn-secondary" title="Process any due recurring transactions up to today">
+        Run Recurring
+      </button>
+      <button id="exportCsvBtn" class="btn btn-secondary">Export CSV</button>
+      <button id="resetDemoBtn" class="btn btn-ghost" title="Reset database to realistic 4-month sample data">
+        Reset Demo
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Row -->
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">Monthly Income</span>
+        <strong class="kpi-value positive" id="kpiIncome">₹0.00</strong>
+        <span class="kpi-sub" id="kpiTxCount">0 transactions</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Monthly Expenses</span>
+        <strong class="kpi-value negative" id="kpiExpenses">₹0.00</strong>
+        <span class="kpi-sub" id="kpiMomChange">vs last month: —</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Net Savings</span>
+        <strong class="kpi-value" id="kpiSavings">₹0.00</strong>
+        <span class="kpi-sub" id="kpiDailyAvg">Daily avg: ₹0.00</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Savings Rate</span>
+        <strong class="kpi-value accent" id="kpiSavingsRate">0%</strong>
+        <span class="kpi-sub">Target: 25%+</span>
+      </article>
+    </section>
+
+    <!-- Insights + Charts -->
+    <section class="dashboard-grid">
+      <article class="card">
+        <div class="card-header">
+          <h2>6-Month Cashflow Trend</h2>
+          <span class="badge">Income vs Expenses</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h2>Expense Breakdown</h2>
+          <span class="badge" id="breakdownMonthBadge">Current Month</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <section class="card insights-card">
+      <div class="card-header">
+        <h2>Actionable Insights</h2>
+        <span class="badge">Automated Analysis</span>
+      </div>
+      <ul id="insightsList" class="insights-list"></ul>
+    </section>
+
+    <!-- Quick Entry + Budgets + Recurring -->
+    <section class="three-col-grid">
+      <!-- Add Transaction -->
+      <article class="card">
+        <div class="card-header">
+          <h2>Add Transaction</h2>
+        </div>
+        <form id="txForm" class="stack-form">
+          <div class="form-row">
+            <label>
+              Type
+              <select id="txType" required>
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </label>
+            <label>
+              Date
+              <input type="date" id="txDate" required />
+            </label>
+          </div>
+          <label>
+            Title
+            <input type="text" id="txTitle" placeholder="e.g. FreshMart Groceries" maxlength="120" required />
+          </label>
+          <div class="form-row">
+            <label>
+              Amount (₹)
+              <input type="number" id="txAmount" min="0.01" step="0.01" placeholder="450.00" required />
+            </label>
+            <label>
+              Category
+              <input type="text" id="txCategory" list="categoryOptions" placeholder="Food & Dining" maxlength="50" required />
+            </label>
+          </div>
+          <label>
+            Notes (optional)
+            <input type="text" id="txNotes" placeholder="Payment method or memo" maxlength="500" />
+          </label>
+          <button type="submit" class="btn btn-primary">Save Transaction</button>
+        </form>
+      </article>
+
+      <!-- Budgets -->
+      <article class="card">
+        <div class="card-header">
+          <h2>Monthly Budgets</h2>
+        </div>
+        <form id="budgetForm" class="inline-form">
+          <input type="text" id="budgetCategory" list="categoryOptions" placeholder="Category" required />
+          <input type="number" id="budgetLimit" min="1" step="1" placeholder="Limit (₹)" required />
+          <button type="submit" class="btn btn-primary btn-sm">Set</button>
+        </form>
+        <div id="budgetsList" class="budgets-list"></div>
+      </article>
+
+      <!-- Recurring Rules -->
+      <article class="card">
+        <div class="card-header">
+          <h2>Recurring Rules</h2>
+        </div>
+        <form id="recurringForm" class="stack-form compact">
+          <div class="form-row">
+            <input type="text" id="recTitle" placeholder="Title (e.g. Rent)" required />
+            <input type="number" id="recAmount" min="0.01" step="0.01" placeholder="Amount" required />
+          </div>
+          <div class="form-row">
+            <select id="recType">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+            <select id="recFreq">
+              <option value="monthly">Monthly</option>
+              <option value="weekly">Weekly</option>
+              <option value="daily">Daily</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <input type="text" id="recCategory" list="categoryOptions" placeholder="Category" required />
+            <input type="date" id="recNextDate" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Add Recurring Rule</button>
+        </form>
+        <div id="recurringList" class="recurring-list"></div>
+      </article>
+    </section>
+
+    <!-- Transactions Table -->
+    <section class="card">
+      <div class="card-header table-header">
+        <h2>Transactions Ledger</h2>
+        <div class="filters">
+          <input type="search" id="filterSearch" placeholder="Search title, notes, category..." />
+          <select id="filterType">
+            <option value="">All Types</option>
+            <option value="expense">Expenses</option>
+            <option value="income">Income</option>
+          </select>
+          <input type="text" id="filterCategory" list="categoryOptions" placeholder="All Categories" />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Type</th>
+              <th class="num">Amount</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="txTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <datalist id="categoryOptions">
+    <option value="Food & Dining"></option>
+    <option value="Groceries"></option>
+    <option value="Transport"></option>
+    <option value="Housing"></option>
+    <option value="Utilities"></option>
+    <option value="Entertainment"></option>
+    <option value="Shopping"></option>
+    <option value="Healthcare"></option>
+    <option value="Salary"></option>
+    <option value="Freelance"></option>
+  </datalist>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
